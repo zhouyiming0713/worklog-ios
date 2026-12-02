@@ -1,0 +1,22 @@
+image: macos-15-xcode-16
+
+stages:
+  - build
+
+build_unsigned_ipa:
+  stage: build
+  tags:
+    - saas-macos-medium-m1
+  script:
+    - brew install xcodegen || true
+    - xcodegen generate
+    - xcodebuild -project WorkLog.xcodeproj -scheme WorkLog -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS="" build
+    - mkdir -p Payload
+    - cp -R build/Build/Products/Release-iphoneos/WorkLog.app Payload/
+    - zip -qr WorkLog-unsigned.ipa Payload
+    - shasum -a 256 WorkLog-unsigned.ipa > SHA256SUMS.txt
+  artifacts:
+    paths:
+      - WorkLog-unsigned.ipa
+      - SHA256SUMS.txt
+    expire_in: 1 month

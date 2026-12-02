@@ -1,0 +1,32 @@
+workflows:
+  ios-unsigned-ipa:
+    name: WorkLog unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen || true
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned app
+        script: |
+          xcodebuild -project WorkLog.xcodeproj -scheme WorkLog \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/WorkLog.app Payload/
+          zip -qr WorkLog-unsigned.ipa Payload
+          shasum -a 256 WorkLog-unsigned.ipa > SHA256SUMS.txt
+    artifacts:
+      - WorkLog-unsigned.ipa
+      - SHA256SUMS.txt
