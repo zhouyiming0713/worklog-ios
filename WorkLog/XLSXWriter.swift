@@ -8,6 +8,7 @@ enum XLSXWriter {
         var red: Bool
         var isNewDay: Bool
         var serial: Int?
+        var weekend: Bool = false
     }
 
     static func rows(for data: AppData, year: Int, month: Int) -> [ExportRow] {
@@ -37,11 +38,13 @@ enum XLSXWriter {
             let aOut = a.isOut
             let eOut = e.isOut
             let serial = excelSerial(year: year, month: month, day: d)
+            let wd = cal.component(.weekday, from: cal.date(from: DateComponents(year: year, month: month, day: d))!)
+            let isWeekend = (wd == 1 || wd == 7) // 周日=1 周六=7
 
             var dayRows: [(text: String, sales: String, kind: String, red: Bool)] = []
 
             if !mOut && !aOut && !eOut {
-                dayRows.append(("公司", "", "", false))
+                dayRows.append((isWeekend ? "" : "公司", "", "", false))
             } else if mOut && aOut {
                 if m.display == a.display && m.sales == a.sales && m.kind == a.kind {
                     dayRows.append(("上午：\(m.display)  下午：\(a.display)", m.sales, m.kind, true))
@@ -53,7 +56,7 @@ enum XLSXWriter {
                 let out = mOut ? m : a
                 dayRows.append(("上午：\(m.display)  下午：\(a.display)", out.sales, out.kind, true))
             } else {
-                dayRows.append(("公司", "", "", false))
+                dayRows.append((isWeekend ? "" : "公司", "", "", false))
             }
 
             if eOut {
@@ -66,7 +69,8 @@ enum XLSXWriter {
                                         kind: r.kind,
                                         red: r.red,
                                         isNewDay: i == 0,
-                                        serial: i == 0 ? serial : nil))
+                                        serial: i == 0 ? serial : nil,
+                                        weekend: isWeekend))
             }
         }
         return result
@@ -149,14 +153,18 @@ enum XLSXWriter {
     <font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>
     <font><sz val="11"/><color rgb="FFFF0000"/><name val="Calibri"/><family val="2"/></font>
     </fonts>
-    <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+    <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills>
     <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
     <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-    <cellXfs count="4">
+    <cellXfs count="8">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
     <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
     <xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>
+    <xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/>
+    <xf numFmtId="164" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+    <xf numFmtId="164" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>
     </cellXfs>
     <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
     </styleSheet>
@@ -191,9 +199,10 @@ enum XLSXWriter {
             } else {
                 line += "<c r=\"A\(n)\" s=\"1\"/>"
             }
-            line += cell("B\(n)", r.text, style: r.red ? 2 : 0)
-            line += cell("C\(n)", r.sales, style: r.red ? 2 : 0)
-            line += cell("D\(n)", r.kind, style: r.red ? 2 : 0)
+            let txtStyle = r.weekend ? (r.red ? 6 : 4) : (r.red ? 2 : 0)
+            line += cell("B\(n)", r.text, style: txtStyle)
+            line += cell("C\(n)", r.sales, style: txtStyle)
+            line += cell("D\(n)", r.kind, style: txtStyle)
             line += "</row>"
             body += line
         }

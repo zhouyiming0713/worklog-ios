@@ -1,0 +1,15 @@
+# 临时密钥，绝不能提交
+.tmp_keys/
+*.pem
+*.p12
+
+# 构建产物
+build/
+Payload/
+*.ipa
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+
+# 系统
+.DS_Store

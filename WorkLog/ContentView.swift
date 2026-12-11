@@ -156,6 +156,12 @@ struct MonthView: View {
                     .datePickerStyle(.compact)
                     .labelsHidden()
 
+                // 本月统计
+                HStack(spacing: 12) {
+                    statCard(value: monthStats.outCount, label: "外出次数")
+                    statCard(value: monthStats.officeDays, label: "在公司天数")
+                }
+
                 Button(action: { confirmExport = true }) {
                     Label("一键导出本月 XLSX", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity)
@@ -168,12 +174,17 @@ struct MonthView: View {
                     } label: {
                         HStack {
                             Text(key)
+                            Text(weekdayLabel(key))
+                                .font(.caption)
+                                .foregroundColor(isWeekend(key) ? .orange : .secondary)
                             Spacer()
                             Text(summary(for: key))
                                 .foregroundColor(hasOut(key) ? .red : .secondary)
                                 .lineLimit(1)
                         }
+                        .contentShape(Rectangle())
                     }
+                    .listRowBackground(isWeekend(key) ? Color.yellow.opacity(0.18) : Color.clear)
                 }
                 .listStyle(.plain)
             }
@@ -191,6 +202,39 @@ struct MonthView: View {
     private var monthLabel: String {
         let c = Calendar.current
         return "\(c.component(.year, from: monthDate))年\(c.component(.month, from: monthDate))月"
+    }
+
+    private func statCard(value: Int, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text("\(value)").font(.system(size: 26, weight: .bold)).foregroundColor(.blue)
+            Text(label).font(.caption).foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+    }
+
+    private var monthStats: (outCount: Int, officeDays: Int) {
+        var out = 0, office = 0
+        for key in dayKeys {
+            let slots = record(key)?.slots ?? []
+            out += slots.filter { $0.isOut && !($0.customer ?? "").isEmpty }.count
+            if !slots.contains(where: { $0.isOut }) { office += 1 }
+        }
+        return (out, office)
+    }
+
+    private func isWeekend(_ key: String) -> Bool {
+        guard let d = dateFromKey(key) as Date? else { return false }
+        let wd = Calendar.current.component(.weekday, from: d)
+        return wd == 1 || wd == 7
+    }
+
+    private func weekdayLabel(_ key: String) -> String {
+        let names = ["日", "一", "二", "三", "四", "五", "六"]
+        guard let d = dateFromKey(key) as Date? else { return "" }
+        return "周" + names[Calendar.current.component(.weekday, from: d) - 1]
     }
 
     private var dayKeys: [String] {
